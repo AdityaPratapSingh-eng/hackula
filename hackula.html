@@ -1,0 +1,807 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { 
+  Home, 
+  Search, 
+  Upload, 
+  Trophy, 
+  User, 
+  Settings, 
+  Bell, 
+  Menu, 
+  Plus, 
+  Heart, 
+  Download, 
+  Star,
+  Users,
+  Calendar,
+  Clock
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
+
+// Mock data models
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: "student" | "admin";
+  organization: string;
+  avatar?: string;
+}
+
+interface Note {
+  id: string;
+  title: string;
+  description: string;
+  tags: string[];
+  course: string;
+  uploadDate: string;
+  likes: number;
+  downloads: number;
+  fileType: "pdf" | "docx" | "pptx" | "image";
+  author: string;
+}
+
+interface Competition {
+  id: string;
+  title: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  participants: number;
+  type: "quiz" | "project" | "presentation";
+  status: "upcoming" | "active" | "completed";
+}
+
+interface Quiz {
+  id: string;
+  title: string;
+  questions: number;
+  duration: number; // in minutes
+  attempts: number;
+  bestScore?: number;
+}
+
+interface Organization {
+  id: string;
+  name: string;
+  theme: string;
+}
+
+// Mock data
+const mockUser: User = {
+  id: "user-1",
+  name: "Alex Johnson",
+  email: "alex.johnson@university.edu",
+  role: "student",
+  organization: "org-1"
+};
+
+const mockOrganizations: Organization[] = [
+  { id: "org-1", name: "University of Technology", theme: "blue" },
+  { id: "org-2", name: "State College", theme: "green" },
+  { id: "org-3", name: "Global Institute", theme: "purple" }
+];
+
+const mockNotes: Note[] = [
+  {
+    id: "note-1",
+    title: "Calculus Chapter 5 Notes",
+    description: "Detailed notes covering integrals and applications",
+    tags: ["calculus", "mathematics", "integrals"],
+    course: "MATH-201",
+    uploadDate: "2023-10-15",
+    likes: 24,
+    downloads: 128,
+    fileType: "pdf",
+    author: "Sarah Miller"
+  },
+  {
+    id: "note-2",
+    title: "World History Timeline",
+    description: "Comprehensive timeline of major historical events",
+    tags: ["history", "timeline", "world"],
+    course: "HIST-101",
+    uploadDate: "2023-10-10",
+    likes: 42,
+    downloads: 210,
+    fileType: "pptx",
+    author: "Michael Chen"
+  },
+  {
+    id: "note-3",
+    title: "Biology Lab Report Template",
+    description: "Standard template for biology lab reports",
+    tags: ["biology", "lab", "template"],
+    course: "BIO-150",
+    uploadDate: "2023-10-05",
+    likes: 18,
+    downloads: 87,
+    fileType: "docx",
+    author: "Emma Rodriguez"
+  }
+];
+
+const mockCompetitions: Competition[] = [
+  {
+    id: "comp-1",
+    title: "Math Olympiad Challenge",
+    description: "Solve complex mathematical problems",
+    startDate: "2023-11-01",
+    endDate: "2023-11-15",
+    participants: 142,
+    type: "quiz",
+    status: "active"
+  },
+  {
+    id: "comp-2",
+    title: "Science Fair Project",
+    description: "Submit your best science project",
+    startDate: "2023-12-01",
+    endDate: "2023-12-20",
+    participants: 87,
+    type: "project",
+    status: "upcoming"
+  },
+  {
+    id: "comp-3",
+    title: "Literature Essay Contest",
+    description: "Write an essay on a classic novel",
+    startDate: "2023-09-01",
+    endDate: "2023-09-30",
+    participants: 210,
+    type: "presentation",
+    status: "completed"
+  }
+];
+
+const mockQuizzes: Quiz[] = [
+  {
+    id: "quiz-1",
+    title: "Algebra Fundamentals",
+    questions: 20,
+    duration: 30,
+    attempts: 3,
+    bestScore: 92
+  },
+  {
+    id: "quiz-2",
+    title: "Chemistry Basics",
+    questions: 15,
+    duration: 25,
+    attempts: 1
+  },
+  {
+    id: "quiz-3",
+    title: "Physics Principles",
+    questions: 25,
+    duration: 40,
+    attempts: 2,
+    bestScore: 85
+  }
+];
+
+export default function PastGrowDashboard() {
+  const [activeTab, setActiveTab] = useState("dashboard");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedOrg, setSelectedOrg] = useState(mockUser.organization);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [notifications, setNotifications] = useState(3);
+
+  // Filter notes based on search
+  const filteredNotes = mockNotes.filter(note => 
+    note.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    note.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    note.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
+  // Filter competitions based on status
+  const activeCompetitions = mockCompetitions.filter(c => c.status === "active");
+  const upcomingCompetitions = mockCompetitions.filter(c => c.status === "upcoming");
+
+  return (
+    <div className="flex min-h-screen bg-gray-50">
+      {/* Mobile menu button */}
+      <div className="fixed top-4 left-4 z-50 md:hidden">
+        <Button 
+          variant="outline" 
+          size="icon" 
+          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+        >
+          <Menu className="h-4 w-4" />
+        </Button>
+      </div>
+
+      {/* Sidebar */}
+      <aside 
+        className={`fixed inset-y-0 left-0 z-40 w-64 bg-white shadow-md transform transition-transform duration-300 ease-in-out md:translate-x-0 ${
+          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
+        <div className="flex h-full flex-col">
+          <div className="flex h-16 items-center border-b px-6">
+            <h1 className="text-xl font-bold text-blue-600">Past Grow</h1>
+          </div>
+          
+          <nav className="flex-1 space-y-1 px-4 py-6">
+            <Button 
+              variant={activeTab === "dashboard" ? "secondary" : "ghost"} 
+              className="w-full justify-start"
+              onClick={() => {
+                setActiveTab("dashboard");
+                setIsMobileMenuOpen(false);
+              }}
+            >
+              <Home className="mr-2 h-4 w-4" />
+              Dashboard
+            </Button>
+            
+            <Button 
+              variant={activeTab === "notes" ? "secondary" : "ghost"} 
+              className="w-full justify-start"
+              onClick={() => {
+                setActiveTab("notes");
+                setIsMobileMenuOpen(false);
+              }}
+            >
+              <Search className="mr-2 h-4 w-4" />
+              Notes Library
+            </Button>
+            
+            <Button 
+              variant={activeTab === "competitions" ? "secondary" : "ghost"} 
+              className="w-full justify-start"
+              onClick={() => {
+                setActiveTab("competitions");
+                setIsMobileMenuOpen(false);
+              }}
+            >
+              <Trophy className="mr-2 h-4 w-4" />
+              Competitions
+            </Button>
+            
+            <Button 
+              variant={activeTab === "quizzes" ? "secondary" : "ghost"} 
+              className="w-full justify-start"
+              onClick={() => {
+                setActiveTab("quizzes");
+                setIsMobileMenuOpen(false);
+              }}
+            >
+              <Star className="mr-2 h-4 w-4" />
+              Quiz Center
+            </Button>
+            
+            <Button 
+              variant={activeTab === "profile" ? "secondary" : "ghost"} 
+              className="w-full justify-start"
+              onClick={() => {
+                setActiveTab("profile");
+                setIsMobileMenuOpen(false);
+              }}
+            >
+              <User className="mr-2 h-4 w-4" />
+              Profile
+            </Button>
+            
+            {mockUser.role === "admin" && (
+              <Button 
+                variant={activeTab === "admin" ? "secondary" : "ghost"} 
+                className="w-full justify-start"
+                onClick={() => {
+                  setActiveTab("admin");
+                  setIsMobileMenuOpen(false);
+                }}
+              >
+                <Settings className="mr-2 h-4 w-4" />
+                Admin Console
+              </Button>
+            )}
+          </nav>
+        </div>
+      </aside>
+
+      {/* Main content */}
+      <div className="flex flex-1 flex-col md:ml-64">
+        {/* Header */}
+        <header className="sticky top-0 z-30 border-b bg-white">
+          <div className="flex h-16 items-center justify-between px-4 md:px-6">
+            <div className="flex flex-1 items-center">
+              <div className="relative w-full max-w-md">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="search"
+                  placeholder="Search notes, competitions..."
+                  className="w-full appearance-none bg-background pl-8 shadow-none"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+            </div>
+            
+            <div className="flex items-center space-x-4">
+              <Button variant="ghost" size="icon" className="relative">
+                <Bell className="h-5 w-5" />
+                {notifications > 0 && (
+                  <span className="absolute right-0 top-0 flex h-2 w-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75"></span>
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500"></span>
+                  </span>
+                )}
+              </Button>
+              
+              <Select value={selectedOrg} onValueChange={setSelectedOrg}>
+                <SelectTrigger className="w-[180px]">
+                  <SelectValue placeholder="Select organization" />
+                </SelectTrigger>
+                <SelectContent>
+                  {mockOrganizations.map(org => (
+                    <SelectItem key={org.id} value={org.id}>
+                      {org.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              
+              <div className="flex items-center space-x-2">
+                <Avatar>
+                  <AvatarImage src={mockUser.avatar} alt={mockUser.name} />
+                  <AvatarFallback>{mockUser.name.charAt(0)}</AvatarFallback>
+                </Avatar>
+                <div className="hidden md:block">
+                  <p className="text-sm font-medium">{mockUser.name}</p>
+                  <p className="text-xs text-muted-foreground">{mockUser.role}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Main content area */}
+        <main className="flex-1 p-4 md:p-6">
+          {/* Dashboard View */}
+          {activeTab === "dashboard" && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold">Welcome back, {mockUser.name}!</h1>
+                <p className="text-muted-foreground">Here's what's happening with your studies today.</p>
+              </div>
+              
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Study Notes</CardTitle>
+                    <Upload className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">24</div>
+                    <p className="text-xs text-muted-foreground">+2 from last week</p>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Active Competitions</CardTitle>
+                    <Trophy className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">{activeCompetitions.length}</div>
+                    <p className="text-xs text-muted-foreground">Participating in 2</p>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Quizzes Taken</CardTitle>
+                    <Star className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">12</div>
+                    <p className="text-xs text-muted-foreground">Avg. score: 85%</p>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">Study Streak</CardTitle>
+                    <Calendar className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">7 days</div>
+                    <p className="text-xs text-muted-foreground">Keep it up!</p>
+                  </CardContent>
+                </Card>
+              </div>
+              
+              <div className="grid gap-6 md:grid-cols-2">
+                {/* Recent Notes */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Recent Study Notes</CardTitle>
+                    <CardDescription>Your latest uploaded materials</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {mockNotes.slice(0, 3).map(note => (
+                        <div key={note.id} className="flex items-start space-x-4">
+                          <div className="mt-1 flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100">
+                            <Download className="h-5 w-5 text-blue-600" />
+                          </div>
+                          <div>
+                            <h3 className="font-medium">{note.title}</h3>
+                            <p className="text-sm text-muted-foreground">{note.course} • {note.uploadDate}</p>
+                          </div>
+                          <div className="ml-auto flex items-center space-x-2">
+                            <Heart className="h-4 w-4 text-muted-foreground" />
+                            <span className="text-sm">{note.likes}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                {/* Upcoming Competitions */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Upcoming Competitions</CardTitle>
+                    <CardDescription>Competitions you can join</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {upcomingCompetitions.map(comp => (
+                        <div key={comp.id} className="flex items-start space-x-4">
+                          <div className="mt-1 flex h-10 w-10 items-center justify-center rounded-lg bg-purple-100">
+                            <Trophy className="h-5 w-5 text-purple-600" />
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="font-medium">{comp.title}</h3>
+                            <p className="text-sm text-muted-foreground">
+                              Starts {new Date(comp.startDate).toLocaleDateString()}
+                            </p>
+                          </div>
+                          <Badge variant="secondary">{comp.type}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          )}
+          
+          {/* Notes Library View */}
+          {activeTab === "notes" && (
+            <div className="space-y-6">
+              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
+                <div>
+                  <h1 className="text-2xl font-bold">Study Notes Library</h1>
+                  <p className="text-muted-foreground">Browse and share educational materials</p>
+                </div>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Upload Note
+                </Button>
+              </div>
+              
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {filteredNotes.map(note => (
+                  <Card key={note.id} className="flex flex-col">
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <CardTitle className="line-clamp-1">{note.title}</CardTitle>
+                          <CardDescription>{note.course}</CardDescription>
+                        </div>
+                        <Badge variant="secondary">{note.fileType.toUpperCase()}</Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="flex-1">
+                      <p className="line-clamp-2 text-sm text-muted-foreground">{note.description}</p>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        {note.tags.map(tag => (
+                          <Badge key={tag} variant="outline">{tag}</Badge>
+                        ))}
+                      </div>
+                    </CardContent>
+                    <CardHeader className="flex flex-row items-center justify-between border-t py-3">
+                      <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                        <Users className="h-4 w-4" />
+                        <span>{note.author}</span>
+                      </div>
+                      <div className="flex items-center space-x-4">
+                        <div className="flex items-center space-x-1">
+                          <Heart className="h-4 w-4" />
+                          <span className="text-sm">{note.likes}</span>
+                        </div>
+                        <div className="flex items-center space-x-1">
+                          <Download className="h-4 w-4" />
+                          <span className="text-sm">{note.downloads}</span>
+                        </div>
+                      </div>
+                    </CardHeader>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+          
+          {/* Competitions View */}
+          {activeTab === "competitions" && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold">Learning Competitions</h1>
+                <p className="text-muted-foreground">Participate in challenges to enhance your skills</p>
+              </div>
+              
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {mockCompetitions.map(comp => (
+                  <Card key={comp.id} className="flex flex-col">
+                    <CardHeader>
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <CardTitle>{comp.title}</CardTitle>
+                          <CardDescription>{comp.type} competition</CardDescription>
+                        </div>
+                        <Badge 
+                          variant={
+                            comp.status === "active" ? "default" : 
+                            comp.status === "upcoming" ? "secondary" : "outline"
+                          }
+                        >
+                          {comp.status}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="flex-1">
+                      <p className="text-sm text-muted-foreground">{comp.description}</p>
+                      <div className="mt-4 flex items-center justify-between text-sm">
+                        <div className="flex items-center space-x-1">
+                          <Calendar className="h-4 w-4" />
+                          <span>
+                            {new Date(comp.startDate).toLocaleDateString()} - {new Date(comp.endDate).toLocaleDateString()}
+                          </span>
+                        </div>
+                        <div className="flex items-center space-x-1">
+                          <Users className="h-4 w-4" />
+                          <span>{comp.participants} participants</span>
+                        </div>
+                      </div>
+                    </CardContent>
+                    <CardHeader className="border-t py-3">
+                      <Button className="w-full">
+                        {comp.status === "active" ? "Join Competition" : "View Details"}
+                      </Button>
+                    </CardHeader>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+          
+          {/* Quiz Center View */}
+          {activeTab === "quizzes" && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold">Quiz Center</h1>
+                <p className="text-muted-foreground">Test your knowledge with interactive quizzes</p>
+              </div>
+              
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {mockQuizzes.map(quiz => (
+                  <Card key={quiz.id} className="flex flex-col">
+                    <CardHeader>
+                      <CardTitle>{quiz.title}</CardTitle>
+                      <CardDescription>{quiz.questions} questions</CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex-1">
+                      <div className="flex items-center justify-between text-sm">
+                        <div className="flex items-center space-x-1">
+                          <Clock className="h-4 w-4" />
+                          <span>{quiz.duration} minutes</span>
+                        </div>
+                        <div className="flex items-center space-x-1">
+                          <Star className="h-4 w-4" />
+                          <span>{quiz.attempts} attempts</span>
+                        </div>
+                      </div>
+                      {quiz.bestScore && (
+                        <div className="mt-4 rounded-lg bg-green-50 p-3">
+                          <p className="text-sm font-medium text-green-800">Best Score: {quiz.bestScore}%</p>
+                        </div>
+                      )}
+                    </CardContent>
+                    <CardHeader className="border-t py-3">
+                      <Button className="w-full">Start Quiz</Button>
+                    </CardHeader>
+                  </Card>
+                ))}
+              </div>
+            </div>
+          )}
+          
+          {/* Profile View */}
+          {activeTab === "profile" && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold">Your Profile</h1>
+                <p className="text-muted-foreground">Manage your account and preferences</p>
+              </div>
+              
+              <div className="grid gap-6 md:grid-cols-3">
+                <Card className="md:col-span-1">
+                  <CardHeader>
+                    <div className="flex flex-col items-center space-y-4">
+                      <Avatar className="h-20 w-20">
+                        <AvatarImage src={mockUser.avatar} alt={mockUser.name} />
+                        <AvatarFallback className="text-2xl">{mockUser.name.charAt(0)}</AvatarFallback>
+                      </Avatar>
+                      <div className="text-center">
+                        <h2 className="text-xl font-bold">{mockUser.name}</h2>
+                        <p className="text-muted-foreground">{mockUser.email}</p>
+                        <Badge className="mt-2">{mockUser.role}</Badge>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-2">
+                      <h3 className="font-medium">Organizations</h3>
+                      <ul className="space-y-1 text-sm">
+                        {mockOrganizations.map(org => (
+                          <li key={org.id} className="flex items-center">
+                            <div className={mr-2 h-2 w-2 rounded-full bg-${org.theme}-500}></div>
+                            {org.name}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </CardContent>
+                </Card>
+                
+                <Card className="md:col-span-2">
+                  <CardHeader>
+                    <CardTitle>Account Settings</CardTitle>
+                    <CardDescription>Update your profile information</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div>
+                          <label className="text-sm font-medium">Full Name</label>
+                          <Input defaultValue={mockUser.name} />
+                        </div>
+                        <div>
+                          <label className="text-sm font-medium">Email</label>
+                          <Input defaultValue={mockUser.email} />
+                        </div>
+                      </div>
+                      
+                      <div>
+                        <label className="text-sm font-medium">Bio</label>
+                        <textarea 
+                          className="flex h-20 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                          defaultValue="Computer Science student passionate about AI and machine learning."
+                        />
+                      </div>
+                      
+                      <div>
+                        <label className="text-sm font-medium">Courses</label>
+                        <div className="flex flex-wrap gap-2 pt-2">
+                          <Badge variant="outline">MATH-201</Badge>
+                          <Badge variant="outline">CS-301</Badge>
+                          <Badge variant="outline">PHYS-150</Badge>
+                          <Button variant="outline" size="sm">
+                            <Plus className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      </div>
+                      
+                      <Button>Save Changes</Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          )}
+          
+          {/* Admin Console View */}
+          {activeTab === "admin" && mockUser.role === "admin" && (
+            <div className="space-y-6">
+              <div>
+                <h1 className="text-2xl font-bold">Admin Console</h1>
+                <p className="text-muted-foreground">Manage your organization's resources</p>
+              </div>
+              
+              <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Create Competition</CardTitle>
+                    <CardDescription>Set up a new learning competition</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Button className="w-full">New Competition</Button>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Manage Users</CardTitle>
+                    <CardDescription>View and manage organization members</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Button className="w-full">User Management</Button>
+                  </CardContent>
+                </Card>
+                
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Analytics</CardTitle>
+                    <CardDescription>View platform usage statistics</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Button className="w-full">View Reports</Button>
+                  </CardContent>
+                </Card>
+              </div>
+              
+              <Card>
+                <CardHeader>
+                  <CardTitle>Recent Activity</CardTitle>
+                  <CardDescription>Latest actions in your organization</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="flex items-start space-x-4">
+                      <div className="mt-1 flex h-8 w-8 items-center justify-center rounded-full bg-blue-100">
+                        <Upload className="h-4 w-4 text-blue-600" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">New note uploaded</p>
+                        <p className="text-sm text-muted-foreground">"Calculus Chapter 5 Notes" by Sarah Miller</p>
+                      </div>
+                      <div className="ml-auto text-sm text-muted-foreground">2 hours ago</div>
+                    </div>
+                    
+                    <div className="flex items-start space-x-4">
+                      <div className="mt-1 flex h-8 w-8 items-center justify-center rounded-full bg-green-100">
+                        <Trophy className="h-4 w-4 text-green-600" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">Competition started</p>
+                        <p className="text-sm text-muted-foreground">"Math Olympiad Challenge" is now active</p>
+                      </div>
+                      <div className="ml-auto text-sm text-muted-foreground">5 hours ago</div>
+                    </div>
+                    
+                    <div className="flex items-start space-x-4">
+                      <div className="mt-1 flex h-8 w-8 items-center justify-center rounded-full bg-purple-100">
+                        <Star className="h-4 w-4 text-purple-600" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">Quiz completed</p>
+                        <p className="text-sm text-muted-foreground">Alex Johnson scored 92% on "Algebra Fundamentals"</p>
+                      </div>
+                      <div className="ml-auto text-sm text-muted-foreground">1 day ago</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  );
+}
